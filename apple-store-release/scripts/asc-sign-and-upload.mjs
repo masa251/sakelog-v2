@@ -3,11 +3,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync, execSync } from "node:child_process";
+import { normalizeP8 } from "./normalize-p8.mjs";
 
 const TEAM_ID = (process.env.RAW_APPLE_TEAM_ID || "").replace(/\s+/g, "");
 const KEY_ID = (process.env.RAW_ASC_KEY_ID || "").replace(/\s+/g, "");
 const ISSUER_ID = (process.env.RAW_ASC_ISSUER_ID || "").replace(/\s+/g, "");
-const KEY_P8 = (process.env.ASC_KEY_P8 || "").replace(/\r/g, "").trim();
+const RAW_KEY_P8 = (process.env.ASC_KEY_P8 || "").trim();
 const MARKETING_VERSION = (process.env.MARKETING_VERSION || "2.1.0").trim();
 const BUILD_NUMBER = (process.env.BUILD_NUMBER || "1").trim();
 
@@ -26,8 +27,16 @@ function resolveBundleId() {
 
 const BUNDLE_ID = resolveBundleId();
 
-if (!TEAM_ID || !KEY_ID || !ISSUER_ID || !KEY_P8) {
+if (!TEAM_ID || !KEY_ID || !ISSUER_ID || !RAW_KEY_P8) {
   throw new Error("Missing required Apple secrets.");
+}
+
+let KEY_P8;
+try {
+  KEY_P8 = normalizeP8(RAW_KEY_P8);
+} catch (err) {
+  console.error(`::error::${err.message}`);
+  process.exit(1);
 }
 
 function b64url(input) {
@@ -156,8 +165,9 @@ async function main() {
     console.log(`   Created Distribution certificate: ${createdCertId}`);
 
     run("openssl", ["x509", "-inform", "DER", "-in", cerFile, "-out", pemFile]);
-    const opensslVer = execSync("openssl version", { encoding: "utf-8" });
-    const pkcs12Args = [
+    // macOS の security import は SHA1/3DES の .p12 しか読めないため、
+    // OpenSSL のバージョンに頼らず暗号方式を固定する
+    run("openssl", [
       "pkcs12",
       "-export",
       "-inkey",
@@ -168,11 +178,13 @@ async function main() {
       p12File,
       "-passout",
       `pass:${p12Pass}`,
-    ];
-    if (/OpenSSL 3\./i.test(opensslVer)) {
-      pkcs12Args.push("-legacy");
-    }
-    run("openssl", pkcs12Args);
+      "-keypbe",
+      "PBE-SHA1-3DES",
+      "-certpbe",
+      "PBE-SHA1-3DES",
+      "-macalg",
+      "sha1",
+    ]);
 
     console.log("3. Creating temporary macOS keychain & importing certificate...");
     run("security", ["create-keychain", "-p", keychainPass, keychainPath]);
