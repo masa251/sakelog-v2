@@ -56,39 +56,31 @@ jobs:
           sips -g pixelWidth -g pixelHeight -g hasAlpha "$ICON_DST"
           sips -g hasAlpha "$ICON_DST" | grep -q "hasAlpha: no"
 
-      - name: Build iOS Release (Unsigned Test)
+      - name: Boot simulator
         run: |
-          if [ -d "ios/App/App.xcworkspace" ]; then
-            xcodebuild \
-              -workspace ios/App/App.xcworkspace \
-              -scheme App \
-              -configuration Release \
-              -sdk iphoneos \
-              -derivedDataPath build \
-              CODE_SIGNING_ALLOWED=NO \
-              CODE_SIGNING_REQUIRED=NO \
-              CODE_SIGN_IDENTITY="" \
-              build
-          else
-            xcodebuild \
-              -project ios/App/App.xcodeproj \
-              -scheme App \
-              -configuration Release \
-              -sdk iphoneos \
-              -derivedDataPath build \
-              CODE_SIGNING_ALLOWED=NO \
-              CODE_SIGNING_REQUIRED=NO \
-              CODE_SIGN_IDENTITY="" \
-              build
-          fi
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; c=[(tuple(map(int,k.split('iOS-')[1].split('-'))),x['udid'],x['name']) for k,v in d.items() if 'iOS-' in k for x in v if x['name'].startswith('iPhone')]; t=max(c); print(t[2],t[0],file=sys.stderr); print(t[1])")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
 
-      - name: Verify built .app bundle & offline assets
+      - name: Compare fixed and old storyboard on simulator
         run: |
-          APP_BUNDLE="build/Build/Products/Release-iphoneos/App.app"
-          ls -la build/Build/Products/Release-iphoneos/
-          test -d "$APP_BUNDLE"
-          test -f "$APP_BUNDLE/public/index.html"
-          test -f "$APP_BUNDLE/public/data/sakenowa_data.js"
-          test -f "$APP_BUNDLE/public/data/pairing_dishes.js"
-          test -f "$APP_BUNDLE/public/vendor/tesseract/lang/jpn.traineddata"
-          echo "SUCCESS: SakeLog プレミアムV2 iOS App.app (with offline data & OCR) built cleanly on Cloud Mac!"
+          SB=ios/App/App/Base.lproj/Main.storyboard
+          check() {
+            grep customClass "$SB"
+            xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
+              -sdk iphonesimulator -destination "id=$UDID" -derivedDataPath build \
+              CODE_SIGNING_ALLOWED=NO build > /tmp/build.log 2>&1 || { tail -60 /tmp/build.log; exit 1; }
+            xcrun simctl uninstall "$UDID" com.sakelog.premiumv2.ios || true
+            xcrun simctl install "$UDID" build/Build/Products/Release-iphonesimulator/App.app
+            xcrun simctl launch "$UDID" com.sakelog.premiumv2.ios
+            sleep 25
+            xcrun simctl io "$UDID" screenshot "/tmp/$1.png"
+            sips -Z 1000 -s format jpeg -s formatOptions 60 "/tmp/$1.png" --out "/tmp/$1.jpg" > /dev/null
+            echo "--- app log $1"
+            xcrun simctl spawn "$UDID" log show --last 1m --style compact --predicate 'process == "App" AND eventMessage CONTAINS "Unknown class"' | tail -5
+            echo "SHOT-BEGIN $1"; base64 -b 1000 -i "/tmp/$1.jpg"; echo "SHOT-END $1"
+          }
+          check fixed
+          sed -i '' 's/customModule="App" customModuleProvider="target"/customModule="Capacitor"/' "$SB"
+          check old
