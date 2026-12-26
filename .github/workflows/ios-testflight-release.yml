@@ -1,0 +1,99 @@
+name: iOS TestFlight Release (App Store Connect)
+
+on:
+  workflow_dispatch:
+    inputs:
+      marketing_version:
+        description: "アプリバージョン (例: 2.1.0)"
+        required: true
+        default: "2.1.0"
+      build_number:
+        description: "ビルド番号 (提出ごとに増やす整数 例: 1, 2, 3)"
+        required: true
+        default: "1"
+
+jobs:
+  upload-testflight:
+    name: Build & Upload SakeLog V2 to TestFlight
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: apple-store-release
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate required Apple secrets
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+        run: |
+          if [ -z "$APPLE_TEAM_ID" ] || [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_KEY_P8" ]; then
+            echo "::error::必要な GitHub Secrets が未設定です (APPLE_TEAM_ID, APP_STORE_CONNECT_API_KEY_ID, APP_STORE_CONNECT_API_ISSUER_ID, APP_STORE_CONNECT_API_KEY_P8)。"
+            exit 1
+          fi
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Select latest stable Xcode & check versions
+        run: |
+          LATEST_XCODE=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -v -i beta | sort -V | tail -n 1 || true)
+          if [ -n "$LATEST_XCODE" ] && [ -d "$LATEST_XCODE/Contents/Developer" ]; then
+            echo "Selecting Xcode: $LATEST_XCODE"
+            sudo xcode-select -s "$LATEST_XCODE/Contents/Developer"
+          fi
+          xcodebuild -version
+          pod --version
+
+      - name: Sync Web app assets (../www -> www)
+        run: node scripts/prepare-ios.mjs --sync-www
+
+      - name: Install Capacitor dependencies
+        run: npm install
+
+      - name: Generate & patch iOS Xcode project (iOS 15.0+ & SakeLogPrintPlugin)
+        run: |
+          npx cap add ios
+          node scripts/prepare-ios.mjs --patch-ios
+          npx cap sync ios
+
+      - name: Apply SakeLog AppIcon (1024x1024 opaque PNG)
+        run: |
+          ICON_SRC="../assets/icon-master-1024.png"
+          ICON_DST="ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png"
+          if [ ! -f "$ICON_SRC" ]; then
+            echo "::error::アプリアイコン元画像が見つかりません: $ICON_SRC"
+            exit 1
+          fi
+          sips -z 1024 1024 "$ICON_SRC" -s format jpeg -s formatOptions 100 --out /tmp/sakelog-icon-1024.jpg
+          sips -s format png /tmp/sakelog-icon-1024.jpg --out "$ICON_DST"
+          rm -f /tmp/sakelog-icon-1024.jpg
+          sips -g pixelWidth -g pixelHeight -g hasAlpha "$ICON_DST"
+          sips -g hasAlpha "$ICON_DST" | grep -q "hasAlpha: no"
+
+      - name: Configure version, build number, and non-exempt encryption flag
+        env:
+          MARKETING_VERSION: ${{ inputs.marketing_version }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        run: |
+          PLIST="ios/App/App/Info.plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $MARKETING_VERSION" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$PLIST" || \
+            /usr/libexec/PlistBuddy -c "Set :ITSAppUsesNonExemptEncryption false" "$PLIST"
+
+      - name: Sign & Upload to App Store Connect (TestFlight)
+        env:
+          RAW_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          RAW_ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          RAW_ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+          MARKETING_VERSION: ${{ inputs.marketing_version }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        run: node scripts/asc-sign-and-upload.mjs

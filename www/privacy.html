@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SakeLog プレミアムV2 プライバシーポリシー</title>
+<style>
+  :root {
+    --paper: #FAF6EC; --paper-elev: #F2EAD8; --ink: #2A2620; --ink-soft: #5C5647;
+    --indigo: #1E3A5F; --indigo-tint: #E5EBF1; --vermillion: #B8412D; --line: rgba(30, 58, 95, 0.16);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #171512; --paper-elev: #201D18; --ink: #EDE7D9; --ink-soft: #B7AF9C;
+      --indigo: #7FA3CC; --indigo-tint: #223145; --vermillion: #E2836A; --line: rgba(200, 195, 175, 0.16);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+    font-size: 16px; line-height: 1.85; padding: 32px 16px 80px;
+  }
+  .wrap { max-width: 700px; margin: 0 auto; }
+  a { color: var(--indigo); }
+  header { background: #1E3A5F; color: #FBF7EC; border-radius: 16px; padding: 28px 24px; margin-bottom: 32px; }
+  header p { margin: 0 0 6px; font-size: 13px; opacity: .85; letter-spacing: .08em; }
+  header h1 { margin: 0 0 10px; font-size: clamp(24px, 5vw, 32px); line-height: 1.4; }
+  header .dates { font-size: 13.5px; opacity: .9; }
+  section { padding: 22px 0; border-bottom: 1px solid var(--line); }
+  section:last-of-type { border-bottom: none; }
+  h2 { font-size: 19px; margin: 0 0 10px; }
+  h2 .num { color: var(--vermillion); margin-right: 8px; font-variant-numeric: tabular-nums; }
+  h3 { font-size: 16px; margin: 14px 0 6px; }
+  p, ul { margin: 0 0 12px; }
+  ul { padding-left: 1.3em; }
+  li { margin-bottom: 4px; }
+  .callout { background: var(--indigo-tint); border-left: 3px solid var(--indigo); border-radius: 0 10px 10px 0; padding: 12px 16px; }
+  footer { margin-top: 32px; font-size: 13px; color: var(--ink-soft); text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- 制定日 2026-10-25 / 改定日 2026-12-13: Web版・Android版・iPhone版の共通コード化(Capacitor)、
+     オフライン版Tesseract.js同梱(ML Kit廃止)、Google Fonts廃止を反映 -->
+<header>
+  <p>SakeLog プレミアムV2</p>
+  <h1>プライバシーポリシー</h1>
+  <div class="dates">制定日 2026年10月25日 ／ 改定日 2026年12月13日</div>
+</header>
+
+<main>
+
+<section>
+  <h2><span class="num">01</span>適用範囲</h2>
+  <p>本プライバシーポリシー(以下「本ポリシー」)は、日本酒の記録アプリ「SakeLog プレミアムV2」の Web版・Android版・iPhone版(以下あわせて「本アプリ」)における利用者情報の取り扱いについて定めるものです。環境によって取り扱いが異なる点は、それぞれ分けて記載しています。</p>
+</section>
+
+<section>
+  <h2><span class="num">02</span>扱う情報</h2>
+  <p>本アプリが扱うのは、利用者ご自身が入力・撮影・選択した次の情報です。会員登録・ログインの機能はなく、氏名・メールアドレス・電話番号・位置情報などの入力や取得は行いません。</p>
+  <ul>
+    <li>カメラで撮影した写真、またはファイル選択・写真ライブラリで選んだ写真(最大6枚。保存時に長い辺1440px・JPEG形式へ縮小します)</li>
+    <li>銘柄名、酒蔵名、産地(都道府県)、使用米、精米歩合、アルコール度数、日本酒度、酸度</li>
+    <li>甘口・中間・辛口、飲みやすさ、甘み・旨み・酸味・苦み・香りの評価、飲用温度、レア度、参考価格、メモ、飲んだ日、お気に入り</li>
+    <li>全国図鑑で★(お気に入り)を付けた銘柄(銘柄の番号と、★を付けた日時)</li>
+  </ul>
+  <p>すべての項目は任意入力です。</p>
+  <h3>Android版で使用する端末の権限</h3>
+  <ul>
+    <li>カメラ: アプリ内で写真を撮影するときに使用します。撮影するときに、許可を求める画面が表示されます。</li>
+    <li>インターネット接続: 「Webで写真を探す」や「さけのわ」の外部サイトを開くときに使用します。記録データや写真を開発者へ送るためには使用しません。</li>
+  </ul>
+  <h3>iPhone版で使用する端末の権限</h3>
+  <ul>
+    <li>カメラ: 日本酒のラベルやボトルを撮影して記録に追加するときに使用します。</li>
+    <li>写真ライブラリ: 端末に保存されている写真を選んで記録に追加するときに使用します。</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="num">03</span>保存場所</h2>
+  <p class="callout">記録データ・写真・★は、お使いの端末の中にだけ保存されます。開発者のサーバーへ送信することはありません。Web版・Android版・iPhone版のあいだで、記録が自動で同期されることもありません(移す場合は、後述のバックアップファイルを使います)。</p>
+  <h3>Web版</h3>
+  <ul>
+    <li>記録データ・写真・★は、お使いのブラウザの保存領域(IndexedDB)に保存されます。</li>
+    <li>現時点では、クラウドへの保存や、端末・ブラウザ間の自動同期は行いません。別の端末やブラウザ、別のアドレスで開いた本アプリには、同じ記録は表示されません。</li>
+  </ul>
+  <h3>Android版・iPhone版</h3>
+  <ul>
+    <li>記録データ・写真・★は、アプリ専用の保存領域(端末内の IndexedDB)に保存されます。ほかのアプリから直接読み取られることはありません。</li>
+    <li>Android端末で Google のバックアップ(Android の自動バックアップ)が有効になっている場合、Android の仕組みにより本アプリのデータが利用者ご自身の Google アカウントに保存されることがあります。この保存は Android と Google が行うもので、開発者は内容を見ることができません。容量の上限(25MB)を超える場合などは保存されないため、記録の控えには後述の「書き出し」をご利用ください。</li>
+    <li>iPhone で iCloud バックアップが有効になっている場合、iOS の仕組みにより本アプリのデータが利用者ご自身の iCloud に含まれることがあります。この保存は Apple の仕組みによるもので、開発者は内容を見ることができません。</li>
+    <li>従来のAndroid版から新しいAndroid版へは自動でデータが引き継がれないため、旧アプリの「データを書き出す」で保存したバックアップファイルを、新アプリの「読み込み」から取り込んでください。</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="num">04</span>バックアップと復元</h2>
+  <ul>
+    <li>設定の「データのバックアップ」の「書き出し」で、記録・写真・★を1つのファイル(JSON形式)にして保存できます(アプリ版では端末の共有画面から保存先を選びます)。このファイルは暗号化されていないため、取り扱いにご注意ください。</li>
+    <li>Web版・Android版・iPhone版はすべて同じ形式のファイルを使うため、どの環境で書き出したファイルも相互に読み込めます(従来のAndroid版で書き出したファイルも読み込めます)。</li>
+    <li>保存先にクラウドストレージ(Google ドライブ、iCloud Drive など)を選んだ場合、ファイルはそのサービスに保存され、そのサービスの規約に従って取り扱われます。</li>
+    <li>「読み込み」は、今ある記録・写真・★を消さずに追加します。同じ記録がすでにある場合は二重に追加しません。★は、今ある★に追加します。</li>
+    <li>書き出したファイルの保管・管理は、利用者ご自身で行ってください。</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="num">05</span>利用目的</h2>
+  <ul>
+    <li>記録の一覧表示・検索・図鑑・振り返り</li>
+    <li>甘口・中間・辛口や飲用温度から、合いそうな料理を提案すること(提案は端末の中で計算します)</li>
+    <li>ラベル写真の文字を読み取り、銘柄名などの入力を手助けすること(読み取りは端末の中でオフラインで行います)</li>
+    <li>記録をPDFにすること・印刷すること(端末やブラウザの印刷機能を使い、端末の中で作成します)</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="num">06</span>外部サービスとの通信</h2>
+  <h3>ラベルの文字読み取り(Tesseract.js)</h3>
+  <p>文字認識のプログラムと日本語文字データは本アプリ内に同梱しており、読み取りはすべて端末内でオフライン処理されます。写真や読み取り結果が外部へ送信されることはありません(※PCでHTMLファイルを直接開いた場合のフォールバックのみ、配信サービス jsDelivr から部品を読み込みます)。</p>
+  <h3>文字の表示</h3>
+  <p>端末に標準で入っている文字デザインを使用するため、文字表示のための外部通信は行いません。</p>
+  <h3>「Webで写真を探す」(Google 画像検索)</h3>
+  <p>このボタンを押すと、入力中の銘柄名と酒蔵名(と「日本酒」という語)を検索語にして、Google の画像検索を開きます(Web版は別のタブ、Android版・iPhone版はアプリ内ブラウザまたは端末のブラウザで開きます)。本アプリが画像検索の写真を自動で取り込むことはありません。このとき、検索語が Google 社に送られます。ボタンを押さない限り送られることはありません。開いた画像検索は Google 社のサービスであり、その取り扱いは Google 社のプライバシーポリシーに従います。</p>
+  <h3>全国図鑑(さけのわデータ)</h3>
+  <p>全国図鑑のデータは本アプリの中に含まれており、表示のために外部から取得することはありません。出典のリンクを押した場合のみ、さけのわのサイト(<a href="https://sakenowa.com" target="_blank" rel="noopener noreferrer">https://sakenowa.com</a>)が開きます。</p>
+  <h3>本アプリの配信</h3>
+  <p>Web版の配信に使用するサービス：Cloudflare Pages(Cloudflare, Inc.)。ページを表示する際には、通常のWebサイトと同様に、IPアドレスやブラウザの情報が配信事業者に送られます。</p>
+  <p>Android版は Google Play、iPhone版は App Store で配信します。アプリの入手・更新に伴う情報の取り扱いは、各ストアの規約とプライバシーポリシーに従います。</p>
+  <p>いずれの場合も、記録データや写真が開発者に送られることはありません。</p>
+</section>
+
+<section>
+  <h2><span class="num">07</span>第三者への提供</h2>
+  <p>記録データや写真を、広告事業者・アクセス解析事業者を含む第三者へ提供することはありません。本アプリは現在、広告やアクセス解析、外部へのデータ送信を伴うSDKを使用していません。</p>
+</section>
+
+<section>
+  <h2><span class="num">08</span>データの削除</h2>
+  <ul>
+    <li>記録は、アプリ内の削除機能からいつでも1件ずつ削除できます(削除前に確認画面が表示されます)。★は、もう一度押すと外せます。</li>
+    <li>Web版: ブラウザの「サイトデータの削除」を行うと、記録・写真・★はすべて削除されます。</li>
+    <li>Android版・iPhone版: 本アプリを削除(アンインストール)するか、端末の設定でアプリのデータを消去すると、記録・写真・★はすべて削除されます。ただし、利用者ご自身で書き出したバックアップファイルは残ります。</li>
+    <li>開発者のサーバーにはデータの控えがないため、削除したデータは、利用者ご自身で書き出したバックアップファイルからしか復元できません。</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="num">09</span>未成年の方のご利用について</h2>
+  <p>本アプリはお酒の記録を目的としており、20歳未満(またはお住まいの地域の飲酒可能年齢未満)の方の利用を想定していません。</p>
+</section>
+
+<section>
+  <h2><span class="num">10</span>本ポリシーの変更</h2>
+  <p>機能の追加(広告・アクセス解析・課金など)や法令の変更に伴い、本ポリシーを変更することがあります。利用者情報の取り扱いに関わる重要な変更は、本アプリ内または本ページでお知らせします。</p>
+</section>
+
+<section>
+  <h2><span class="num">11</span>お問い合わせ</h2>
+  <p>アプリ名: SakeLog プレミアムV2<br>連絡先: <a href="mailto:kusukiseiko@gmail.com">kusukiseiko@gmail.com</a></p>
+</section>
+
+</main>
+
+<footer>SakeLog プレミアムV2 プライバシーポリシー</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,50 @@
+/* ---------- PDF出力(印刷用レイアウト) ----------
+   画面では #printArea を隠し、印刷するときは #printArea 以外をすべて隠す。
+   色は画面のテーマ(ダークモード等)に左右されないよう、印刷用に固定の色を使う */
+@media screen { #printArea { display: none; } }
+
+@media print {
+  @page { size: A4; margin: 14mm 14mm 16mm; }
+  html, body { background: #fff !important; }
+  body > *:not(#printArea) { display: none !important; }
+  #printArea {
+    display: block; color: #1a1a1a; background: #fff;
+    font-family: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+    font-size: 11pt; line-height: 1.6;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .pr-head { border-bottom: 2px solid #1d2a4a; padding-bottom: 6px; margin-bottom: 12px; }
+  .pr-app { font-size: 9pt; color: #666; letter-spacing: 0.05em; }
+  .pr-name { font-size: 20pt; font-weight: 700; margin: 2px 0 0; overflow-wrap: anywhere; }
+  .pr-brewery { font-size: 12pt; color: #333; margin-top: 2px; overflow-wrap: anywhere; }
+  .pr-photos { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 3mm; margin-bottom: 12px; }
+  .pr-photos img {
+    display: block; max-width: 100%; height: auto; object-fit: contain;
+    border: 1px solid #ddd; border-radius: 2mm; break-inside: avoid; page-break-inside: avoid;
+  }
+  .pr-photos img.pr-main { max-height: 95mm; }
+  .pr-photos img.pr-sub { max-width: 54mm; max-height: 54mm; }
+  .pr-nophoto { font-size: 9pt; color: #888; margin-bottom: 10px; }
+  .pr-section { margin-bottom: 12px; break-inside: avoid; page-break-inside: avoid; }
+  .pr-section h2 {
+    font-size: 11pt; margin: 0 0 4px; padding: 2px 0 2px 8px;
+    border-left: 4px solid #c0392b; break-after: avoid; page-break-after: avoid;
+  }
+  .pr-table { width: 100%; border-collapse: collapse; }
+  .pr-table th, .pr-table td { border-bottom: 1px solid #e3e3e3; padding: 4px 6px; text-align: left; vertical-align: top; }
+  .pr-table th { width: 32%; font-weight: 500; color: #555; background: #f6f6f6; }
+  .pr-empty { color: #999; }
+  .pr-dots { letter-spacing: 1px; color: #c0392b; margin-right: 6px; }
+  /* メモは長文でも途中でページをまたげるようにする(break-insideを避けない) */
+  .pr-notes-sec { break-inside: auto; page-break-inside: auto; }
+  .pr-notes { white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid #e3e3e3; border-radius: 2mm; padding: 6px 8px; }
+  .pr-foot { margin-top: 14px; font-size: 8pt; color: #888; text-align: right; }
+  /* まとめてPDF: 2件目以降は新しいページから始める(メモが長い記録は次のページに続く) */
+  .pr-record + .pr-record { break-before: page; page-break-before: always; }
+  /* まとめてPDFのときだけ、写真と表を少し小さくして、全項目を入力した記録も1ページに収める(1件分のPDFの見た目は変えない) */
+  .pr-record .pr-head { margin-bottom: 8px; }
+  .pr-record .pr-photos { margin-bottom: 8px; }
+  .pr-record .pr-photos img.pr-main { max-height: 60mm; }
+  .pr-record .pr-section { margin-bottom: 8px; }
+  .pr-record .pr-table th, .pr-record .pr-table td { padding: 2px 6px; font-size: 10pt; }
+}

@@ -1,0 +1,19 @@
+{
+  "appId": "com.sakelog.premiumv2.ios",
+  "appName": "SakeLog プレミアムV2",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#1E3A5F",
+    "appendUserAgent": "SakeLogV2-iOS-App"
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": false
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#1E3A5F"
+    }
+  }
+}

@@ -1,0 +1,94 @@
+name: iOS Cloud Build Test (Free / No Signing)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-ios-unsigned:
+    name: Build SakeLog V2 iOS App on Cloud Mac (Unsigned Test)
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: apple-store-release
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Select latest stable Xcode & check versions
+        run: |
+          LATEST_XCODE=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -v -i beta | sort -V | tail -n 1 || true)
+          if [ -n "$LATEST_XCODE" ] && [ -d "$LATEST_XCODE/Contents/Developer" ]; then
+            echo "Selecting Xcode: $LATEST_XCODE"
+            sudo xcode-select -s "$LATEST_XCODE/Contents/Developer"
+          fi
+          xcodebuild -version
+          pod --version
+
+      - name: Sync Web app assets (../www -> www)
+        run: node scripts/prepare-ios.mjs --sync-www
+
+      - name: Install Capacitor dependencies
+        run: npm install
+
+      - name: Generate & patch iOS Xcode project (iOS 15.0+ & SakeLogPrintPlugin)
+        run: |
+          npx cap add ios
+          node scripts/prepare-ios.mjs --patch-ios
+          npx cap sync ios
+
+      - name: Apply SakeLog AppIcon (1024x1024 opaque PNG)
+        run: |
+          ICON_SRC="../assets/icon-master-1024.png"
+          ICON_DST="ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png"
+          if [ ! -f "$ICON_SRC" ]; then
+            echo "::error::アプリアイコン元画像が見つかりません: $ICON_SRC"
+            exit 1
+          fi
+          sips -z 1024 1024 "$ICON_SRC" -s format jpeg -s formatOptions 100 --out /tmp/sakelog-icon-1024.jpg
+          sips -s format png /tmp/sakelog-icon-1024.jpg --out "$ICON_DST"
+          rm -f /tmp/sakelog-icon-1024.jpg
+          sips -g pixelWidth -g pixelHeight -g hasAlpha "$ICON_DST"
+          sips -g hasAlpha "$ICON_DST" | grep -q "hasAlpha: no"
+
+      - name: Build iOS Release (Unsigned Test)
+        run: |
+          if [ -d "ios/App/App.xcworkspace" ]; then
+            xcodebuild \
+              -workspace ios/App/App.xcworkspace \
+              -scheme App \
+              -configuration Release \
+              -sdk iphoneos \
+              -derivedDataPath build \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" \
+              build
+          else
+            xcodebuild \
+              -project ios/App/App.xcodeproj \
+              -scheme App \
+              -configuration Release \
+              -sdk iphoneos \
+              -derivedDataPath build \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" \
+              build
+          fi
+
+      - name: Verify built .app bundle & offline assets
+        run: |
+          APP_BUNDLE="build/Build/Products/Release-iphoneos/App.app"
+          ls -la build/Build/Products/Release-iphoneos/
+          test -d "$APP_BUNDLE"
+          test -f "$APP_BUNDLE/public/index.html"
+          test -f "$APP_BUNDLE/public/data/sakenowa_data.js"
+          test -f "$APP_BUNDLE/public/data/pairing_dishes.js"
+          test -f "$APP_BUNDLE/public/vendor/tesseract/lang/jpn.traineddata"
+          echo "SUCCESS: SakeLog プレミアムV2 iOS App.app (with offline data & OCR) built cleanly on Cloud Mac!"

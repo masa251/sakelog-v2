@@ -1,0 +1,677 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SakeLog V2</title>
+<meta name="theme-color" content="#1E3A5F">
+<meta name="apple-mobile-web-app-title" content="SakeLog V2">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="css/style.css?v=20261218">
+<link rel="stylesheet" href="css/print.css?v=20261218">
+</head>
+<body>
+
+<!-- 見出しの青海波模様(各画面の見出しで共通に使う) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <pattern id="sw" width="40" height="20" patternUnits="userSpaceOnUse">
+      <path d="M0 20 A20 20 0 0 1 40 20" fill="none" stroke="#FBF7EC" stroke-width="1.4"/>
+      <path d="M-20 20 A20 20 0 0 1 20 20" fill="none" stroke="#FBF7EC" stroke-width="1.4"/>
+      <path d="M20 20 A20 20 0 0 1 60 20" fill="none" stroke="#FBF7EC" stroke-width="1.4"/>
+    </pattern>
+  </defs>
+</svg>
+
+<div class="app-frame">
+  <div class="app">
+    <!-- LINE内ブラウザで開かれたときだけ表示する案内(通常のブラウザ・アプリ版では常に隠したまま) -->
+    <div class="line-notice" id="lineNotice" role="note" hidden>
+      <div class="line-notice-head">
+        <strong>Safari・Chromeでのご利用をおすすめします</strong>
+        <button type="button" class="line-notice-close" id="lineNoticeClose" aria-label="この案内を閉じる">✕</button>
+      </div>
+      <p>LINE内のブラウザでは、PDF保存が正常にできない場合があります。また、記録の保存場所はブラウザごとに異なります。右上のメニューから『ブラウザで開く』を選んでください。</p>
+    </div>
+
+    <!-- ホーム: 酒の登録・最近の記録・おすすめ料理への入口 -->
+    <section class="view" id="view-home" aria-label="ホーム">
+      <header class="top">
+        <svg class="waves" viewBox="0 0 400 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="100" fill="url(#sw)"/></svg>
+        <div class="brand">
+          <div class="brand-title">
+            <img class="brand-icon" src="icons/icon-192.png" alt="" width="30" height="30">
+            <h1>SakeLog V2</h1>
+          </div>
+          <span class="count fvn" id="homeCount">0件の記録</span>
+        </div>
+      </header>
+      <main>
+        <div class="section-head">
+          <h2 class="panel-title">最近の記録</h2>
+          <button type="button" class="link-btn" data-go="records">すべて見る</button>
+        </div>
+        <div class="list" id="homeRecent"></div>
+        <p class="panel-text" id="homeEmpty" hidden>まだ記録がありません。右下の「＋」から最初の一杯を記録してみましょう。</p>
+        <div class="panel">
+          <h2 class="panel-title">おすすめ料理</h2>
+          <p class="panel-text">酒の甘口・中間・辛口や飲用温度に合う料理を、500品の中から定番から順に提案します。</p>
+          <button type="button" class="btn btn-outline" data-go="pairing">おすすめ料理を見る</button>
+        </div>
+      </main>
+    </section>
+
+    <!-- 酒の記録: 登録済みの一覧(検索・並べ替え・︙メニュー) -->
+    <section class="view" id="view-records" aria-label="酒の記録" hidden>
+      <header class="top">
+        <svg class="waves" viewBox="0 0 400 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="100" fill="url(#sw)"/></svg>
+        <div class="brand">
+          <div class="brand-title">
+            <img class="brand-icon" src="icons/icon-192.png" alt="" width="30" height="30">
+            <h1>酒の記録</h1>
+          </div>
+          <span class="count fvn" id="countLabel">0件の記録</span>
+        </div>
+        <div class="search-row">
+          <div class="search-box">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="searchInput" type="text" placeholder="銘柄名で検索" autocomplete="off">
+          </div>
+          <select id="sortSel" class="sortsel">
+            <option value="new">新しい順</option>
+            <option value="old">古い順</option>
+            <option value="fav">お気に入り優先</option>
+          </select>
+        </div>
+        <div class="filter-row">
+          <button type="button" class="filter-toggle" id="favFilterBtn" aria-pressed="false">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-10-9.3C.5 8 2 4.5 5.4 4a5 5 0 0 1 6.6 2 5 5 0 0 1 6.6-2C22 4.5 23.5 8 22 11.7 19.5 16.4 12 21 12 21z"/></svg>
+            お気に入りのみ
+          </button>
+          <!-- 今この一覧に表示されている記録(検索・お気に入りのみ・並び順をそのまま)を1つのPDFにまとめる -->
+          <button type="button" class="filter-toggle" id="pdfAllBtn">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+            PDFにまとめる
+          </button>
+        </div>
+      </header>
+      <main>
+        <div class="empty" id="emptyState" hidden>
+          <div class="icon-badge">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#B8412D" stroke-width="1.6">
+              <path d="M8 2h8M9 2v3.2c0 .5-.2 1-.6 1.4L6 9c-1 1-1.5 2.4-1.2 3.8L6.5 21h11l1.7-8.2c.3-1.4-.2-2.8-1.2-3.8l-2.4-2.4c-.4-.4-.6-.9-.6-1.4V2"/>
+            </svg>
+          </div>
+          <h2>まだ記録がありません</h2>
+          <p>右下の ＋ ボタンから、最初の一杯を記録してみましょう</p>
+        </div>
+        <div class="list" id="list"></div>
+      </main>
+    </section>
+
+    <!-- 日本酒図鑑(SakeLog V2): 登録済みの記録を写真付きカードで眺める -->
+    <section class="view" id="view-zukan" aria-label="日本酒図鑑" hidden>
+      <header class="top">
+        <svg class="waves" viewBox="0 0 400 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="100" fill="url(#sw)"/></svg>
+        <div class="brand">
+          <div class="brand-title">
+            <img class="brand-icon" src="icons/icon-192.png" alt="" width="30" height="30">
+            <h1>日本酒図鑑</h1>
+          </div>
+          <span class="count fvn" id="zukanCount">0銘柄</span>
+        </div>
+        <!-- わたしの図鑑／全国図鑑の切り替え(最初は必ず「わたしの図鑑」) -->
+        <div class="zukan-mode" role="group" aria-label="図鑑の切り替え">
+          <button type="button" class="zukan-mode-btn" data-zukan-mode="mine" aria-pressed="true">わたしの図鑑</button>
+          <button type="button" class="zukan-mode-btn" data-zukan-mode="national" aria-pressed="false">全国図鑑</button>
+        </div>
+        <div class="search-row">
+          <div class="search-box">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="zukanSearch" type="text" placeholder="銘柄・酒蔵・産地・使用米で検索" autocomplete="off" aria-label="図鑑を検索">
+          </div>
+          <select id="zukanSort" class="sortsel" aria-label="並べ替え">
+            <option value="reg">登録順</option>
+            <option value="new">飲んだ日が新しい順</option>
+            <option value="old">飲んだ日が古い順</option>
+            <option value="name">名前順</option>
+            <option value="drink">飲みやすさ順</option>
+            <option value="rarity">レア度順</option>
+            <option value="fav">お気に入り優先</option>
+          </select>
+        </div>
+        <div class="filter-row">
+          <button type="button" class="filter-toggle" id="zukanFavBtn" aria-pressed="false">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-10-9.3C.5 8 2 4.5 5.4 4a5 5 0 0 1 6.6 2 5 5 0 0 1 6.6-2C22 4.5 23.5 8 22 11.7 19.5 16.4 12 21 12 21z"/></svg>
+            お気に入りのみ
+          </button>
+        </div>
+        <!-- 全国図鑑の検索・絞り込み・並べ替え(全国図鑑を表示している間だけ出す) -->
+        <div class="nat-controls" id="nationalControls" hidden>
+          <div class="search-box">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="nationalSearch" type="text" placeholder="銘柄・酒蔵・都道府県で検索" autocomplete="off" aria-label="全国図鑑を検索">
+          </div>
+          <div class="nat-selects">
+            <select id="nationalArea" class="sortsel" aria-label="都道府県で絞り込み">
+              <option value="">全都道府県</option>
+            </select>
+            <select id="nationalSort" class="sortsel" aria-label="並べ替え">
+              <option value="area">都道府県順</option>
+              <option value="name">銘柄名順</option>
+            </select>
+          </div>
+          <div class="nat-filter">
+            <button type="button" class="filter-toggle" id="nationalFavBtn" aria-pressed="false">★ お気に入りのみ</button>
+          </div>
+        </div>
+      </header>
+      <main>
+        <div class="empty" id="zukanEmpty" hidden>
+          <div class="icon-badge">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#B8412D" stroke-width="1.6">
+              <path d="M8 2h8M9 2v3.2c0 .5-.2 1-.6 1.4L6 9c-1 1-1.5 2.4-1.2 3.8L6.5 21h11l1.7-8.2c.3-1.4-.2-2.8-1.2-3.8l-2.4-2.4c-.4-.4-.6-.9-.6-1.4V2"/>
+            </svg>
+          </div>
+          <h2>まだ記録がありません</h2>
+          <p>「酒の記録」から登録すると、ここに図鑑として並びます</p>
+        </div>
+        <div class="zukan-grid" id="zukanGrid"></div>
+        <!-- 全国図鑑で★を付けた銘柄(飲んだ記録とは別。押すと全国図鑑の詳細を開く) -->
+        <section class="fav-section" id="zukanFavSection" hidden aria-labelledby="zukanFavTitle">
+          <h3 class="fav-title" id="zukanFavTitle">★ お気に入りの銘柄 <small class="fvn" id="zukanFavCount"></small></h3>
+          <p class="fav-note">全国図鑑で★を付けた銘柄です。飲んだ記録には含まれません。</p>
+          <div class="zukan-grid" id="zukanFavGrid"></div>
+          <p class="nat-empty" id="zukanFavEmpty" hidden>検索に合うお気に入りの銘柄はありません</p>
+          <p class="nat-credit"><a href="https://sakenowa.com" target="_blank" rel="noopener noreferrer" data-external>さけのわデータを利用しています</a></p>
+        </section>
+        <!-- 全国図鑑: さけのわデータの銘柄一覧。最初は50件、「もっと見る」で50件ずつ追加する -->
+        <div class="national-panel" id="nationalPanel" hidden>
+          <p class="nat-credit"><a href="https://sakenowa.com" target="_blank" rel="noopener noreferrer" data-external>さけのわデータを利用しています</a></p>
+          <p class="nat-count fvn" id="nationalCount" aria-live="polite"></p>
+          <div class="nat-grid" id="nationalList"></div>
+          <p class="nat-empty" id="nationalEmpty" hidden>見つかりませんでした。検索の言葉や都道府県を変えてみてください</p>
+          <button type="button" class="btn btn-outline" id="nationalMore" hidden>もっと見る</button>
+        </div>
+      </main>
+    </section>
+
+    <!-- おすすめ料理: 記録を選ぶか、甘辛・飲用温度を選んで料理を表示 -->
+    <section class="view" id="view-pairing" aria-label="おすすめ料理" hidden>
+      <header class="top">
+        <svg class="waves" viewBox="0 0 400 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="100" fill="url(#sw)"/></svg>
+        <div class="brand">
+          <div class="brand-title">
+            <img class="brand-icon" src="icons/icon-192.png" alt="" width="30" height="30">
+            <h1>おすすめ料理</h1>
+          </div>
+        </div>
+      </header>
+      <main>
+        <p class="panel-text">登録した酒を選ぶか、甘口・中間・辛口と飲用温度を選ぶと、合いそうな料理を定番から順に表示します。</p>
+        <div class="field">
+          <label class="flabel" for="pairingRecordSel">記録から選ぶ</label>
+          <select id="pairingRecordSel" class="select-input"></select>
+        </div>
+        <div class="field">
+          <label class="flabel">甘口・中間・辛口</label>
+          <div class="seg" id="pairingSweetDry" role="group" aria-label="甘口・中間・辛口"></div>
+        </div>
+        <div class="field">
+          <label class="flabel">飲用温度</label>
+          <div class="chip-group" id="pairingServing" role="group" aria-label="飲用温度"></div>
+          <p class="hint">温度は一般的な目安です。「冷や」は冷蔵した酒ではなく、燗をつけない常温の酒のことです。</p>
+        </div>
+        <div class="pairing" id="pairingTabPanel"></div>
+      </main>
+    </section>
+
+    <!-- 設定・その他 -->
+    <section class="view" id="view-settings" aria-label="設定" hidden>
+      <header class="top">
+        <svg class="waves" viewBox="0 0 400 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="100" fill="url(#sw)"/></svg>
+        <div class="brand">
+          <div class="brand-title">
+            <img class="brand-icon" src="icons/icon-192.png" alt="" width="30" height="30">
+            <h1>設定</h1>
+          </div>
+        </div>
+      </header>
+      <main>
+        <div class="settings-list">
+          <button type="button" class="settings-item" id="openBackupBtn">
+            <span><b>データのバックアップ</b><small>記録をファイルに書き出す・ファイルから読み込む</small></span>
+            <span aria-hidden="true">›</span>
+          </button>
+          <a class="settings-item" id="privacyLink" href="privacy.html" target="_blank" rel="noopener noreferrer">
+            <span><b>プライバシーポリシー</b><small>記録や写真の保存場所・取り扱いについて</small></span>
+            <span aria-hidden="true">›</span>
+          </a>
+        </div>
+        <div class="panel" id="androidMigrationPanel" hidden>
+          <h2 class="panel-title">旧Android版からのデータ引き継ぎ</h2>
+          <p class="panel-text">以前のAndroid版（SakeLog）の記録は、新しい版へ自動では引き継がれません。</p>
+          <ol class="migration-steps">
+            <li>旧アプリの「設定」→「データを書き出す」でバックアップファイルを保存する</li>
+            <li>このアプリの「データのバックアップ」→「読み込み」から、そのファイルを選ぶ</li>
+          </ol>
+          <p class="panel-text">読み込みは追加のみのため、今ある記録・写真・★は消えません。</p>
+        </div>
+        <div class="panel">
+          <h2 class="panel-title">このアプリについて</h2>
+          <p class="panel-text" id="aboutMainText">SakeLog プレミアムV2(Web版)。記録はこのブラウザの中にだけ保存され、外部には送信されません。ラベルの読み取りもブラウザの中で行います。</p>
+          <!-- Web版のみの案内(スマホアプリ版では非表示) -->
+          <p class="panel-text" id="webOnlyAboutNote">Safari（iPhone）やChrome（Android）などのブラウザで開いてご利用ください。LINEなどのアプリの中で開くと、PDF保存ができない場合があります。また、記録はブラウザごとに別々に保存されるため、いつも同じブラウザでお使いください。</p>
+        </div>
+      </main>
+    </section>
+
+    <button type="button" class="fab" id="addBtn" aria-label="酒を登録する">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- 画面下部: 将来の広告用の場所 + メニュー -->
+<div class="bottom-dock">
+  <div class="ad-slot" id="adSlot" aria-label="広告" hidden>
+    <span class="ad-label">広告</span>
+    <div class="ad-box" id="adBox"></div>
+  </div>
+  <nav class="bottom-nav" aria-label="メインメニュー">
+    <button type="button" data-go="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>ホーム</span></button>
+    <button type="button" data-go="records"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>酒の記録</span></button>
+    <button type="button" data-go="zukan"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg><span>図鑑</span></button>
+    <button type="button" data-go="pairing"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3v8a2 2 0 0 0 2 2h0v8M11 3v6M7 3v6M17 3c-2 2-2 6 0 8v10"/></svg><span>おすすめ料理</span></button>
+    <button type="button" data-go="settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>設定</span></button>
+  </nav>
+</div>
+
+<!-- Add/Edit form -->
+<div class="overlay" id="formOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="formTitle">
+    <div class="sheet-head">
+      <h2 id="formTitle">新しい記録</h2>
+      <button type="button" class="icon-btn" id="formCloseBtn" aria-label="閉じる">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="field">
+      <label class="flabel">写真(最大6枚)</label>
+      <div class="photo-row" id="photoRow"></div>
+      <button type="button" class="btn btn-outline" id="ocrBtn" hidden>代表写真のラベルから読み取る</button>
+      <p class="hint">◀ ▶ で写真を並べ替えられます。先頭が代表写真です。ラベルの読み取りは、入力済みの項目は書き換えません。</p>
+      <button type="button" class="btn btn-outline" id="webPhotoBtn">Webで写真を探す</button>
+      <p class="hint">銘柄名(と酒蔵名)で画像検索を開きます。気に入った写真を端末に保存してから、上の「追加」→「ライブラリから選択」で追加してください。Webの写真は、ご自分の記録用としてお使いください。写真がなくても記録できます。</p>
+      <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
+      <input type="file" id="libraryInput" accept="image/*" multiple hidden>
+    </div>
+
+    <div class="field">
+      <label class="flabel" for="fName">銘柄名</label>
+      <input type="text" id="fName" placeholder="例: 獺祭 純米大吟醸">
+      <button type="button" class="btn btn-outline import-btn" id="importNationalBtn">全国図鑑から探して入力</button>
+    </div>
+
+    <div class="field">
+      <label class="flabel" for="fBrewery">酒蔵名</label>
+      <input type="text" id="fBrewery" placeholder="例: 旭酒造">
+    </div>
+
+    <div class="field">
+      <label class="flabel" for="fRegion">産地</label>
+      <input type="text" id="fRegion" placeholder="例: 山口県">
+    </div>
+
+    <div class="field">
+      <label class="flabel" for="fRice">使用米</label>
+      <input type="text" id="fRice" placeholder="例: 山田錦、五百万石、美山錦">
+    </div>
+
+    <div class="two-col">
+      <div class="field">
+        <label class="flabel" for="fAbv">アルコール度数(%)</label>
+        <input type="number" id="fAbv" step="0.1" min="0" max="100" placeholder="例: 16">
+      </div>
+      <div class="field">
+        <label class="flabel" for="fPolish">精米歩合(%)</label>
+        <input type="text" id="fPolish" inputmode="numeric" placeholder="例: 50" autocomplete="off">
+        <div class="field-error" id="polishError" hidden>1〜100の整数で入力してください</div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="field">
+        <label class="flabel" for="fSmv">日本酒度</label>
+        <div class="input-with-btn">
+          <input type="text" id="fSmv" inputmode="decimal" placeholder="例: +3.5" autocomplete="off">
+          <button type="button" class="sign-btn" id="smvSignBtn" aria-label="日本酒度のプラス・マイナスを切り替え">±</button>
+        </div>
+        <div class="field-error" id="smvError" hidden>-100〜+100の数値(小数1桁まで)で入力してください</div>
+      </div>
+      <div class="field">
+        <label class="flabel" for="fAcidity">酸度</label>
+        <input type="text" id="fAcidity" inputmode="decimal" placeholder="例: 1.4" autocomplete="off">
+        <div class="field-error" id="acidityError" hidden>0〜10の数値(小数1桁まで)で入力してください</div>
+      </div>
+    </div>
+    <p style="margin:-12px 0 20px; font-size:12px; color:var(--ink-faint); line-height:1.6;">日本酒度・酸度はラベルに記載があれば入力してください(任意・小数1桁まで)。</p>
+
+    <div class="field">
+      <label class="flabel" for="fDate">飲んだ日</label>
+      <input type="date" id="fDate">
+    </div>
+
+    <div class="field">
+      <label class="flabel">甘口・中間・辛口<span class="val" id="sweetDryVal">未設定</span></label>
+      <div class="seg" id="sweetDryBox" role="group" aria-label="甘口・中間・辛口"></div>
+      <p class="hint">飲んだ印象で選んでください。もう一度押すと未設定に戻ります。</p>
+    </div>
+
+    <div class="field">
+      <label class="flabel">飲みやすさ</label>
+      <div class="scale">
+        <div class="scale-top"><span></span><span class="scale-val fvn" id="drinkVal">3</span></div>
+        <input type="range" id="fDrink" min="1" max="5" value="3">
+        <div class="scale-labels"><span>個性的</span><span>飲みやすい</span></div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="flabel">味わいノート</label>
+      <p class="hint" style="margin:-4px 0 8px;">甘み・旨み・酸味・苦み・香りを、どのくらい強く感じたか1(弱い)〜5(強い)で記録します。良い・悪いではありません。もう一度押すと未評価に戻ります。</p>
+      <div class="levels" id="levelsBox"></div>
+    </div>
+
+    <div class="field">
+      <label class="flabel">飲用温度<span class="val" id="servingVal">未設定</span></label>
+      <div class="chip-group" id="servingBox" role="group" aria-label="飲用温度"></div>
+      <p class="hint">温度は一般的な目安です。「冷や」は冷蔵した酒ではなく、燗をつけない常温の酒のことです。</p>
+    </div>
+
+    <div class="field">
+      <label class="flabel" for="fNotes">メモ</label>
+      <textarea id="fNotes" placeholder="香り、飲んだ場所、感想など"></textarea>
+    </div>
+
+    <div class="field">
+      <div class="toggle-row">
+        <span>お気に入りに登録</span>
+        <label class="switch"><input type="checkbox" id="fFav"><span class="track"></span></label>
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="flabel">レア度<span class="val" id="rarityVal">未設定</span></label>
+      <div class="seg" id="rarityBox" role="group" aria-label="レア度"></div>
+      <div class="scale-labels"><span>よく見かける</span><span>激レア</span></div>
+    </div>
+
+    <div class="field">
+      <label class="flabel" for="fPrice">参考価格(円)</label>
+      <input type="number" id="fPrice" min="0" placeholder="任意">
+    </div>
+
+    <!-- 下部に常時固定し、スクロールせずいつでも「保存」を押せるようにする -->
+    <div class="sheet-sticky-foot">
+      <div class="btn-row" id="formBtnRow">
+        <button type="button" class="btn btn-primary" id="saveBtn">保存</button>
+      </div>
+      <p class="hint">すべての項目は任意です。写真だけ先に残して、後から入力しても構いません。</p>
+    </div>
+  </div>
+</div>
+
+<!-- Detail view -->
+<div class="overlay" id="detailOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="detailName">
+    <div class="sheet-head">
+      <h2 id="detailName">記録</h2>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="icon-btn" id="detailFavBtn" aria-label="お気に入り">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7.5-4.6-10-9.3C.5 8 2 4.5 5.4 4a5 5 0 0 1 6.6 2 5 5 0 0 1 6.6-2C22 4.5 23.5 8 22 11.7 19.5 16.4 12 21 12 21z"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="detailEditBtn" aria-label="編集">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        </button>
+        <button type="button" class="icon-btn icon-btn-danger" id="detailDeleteBtn" aria-label="この記録を削除">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="detailCloseBtn" aria-label="閉じる">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="detail-sub" id="detailBrewery" hidden></div>
+    <div id="detailGalleryWrap"></div>
+    <div class="detail-group">
+      <h3>お酒の情報</h3>
+      <div class="detail-grid" id="detailGridSpec"></div>
+    </div>
+    <div class="detail-group">
+      <h3>味わい・飲み方</h3>
+      <div class="detail-grid" id="detailGridTaste"></div>
+      <div class="detail-scale" id="detailDrinkRow">
+        <div class="detail-item"><span class="k">飲みやすさ</span></div>
+        <div class="bar" id="detailDrinkBar"><i></i></div>
+      </div>
+    </div>
+    <div class="detail-group">
+      <h3>記録</h3>
+      <div class="detail-grid" id="detailGridLog"></div>
+    </div>
+    <div class="detail-levels" id="detailLevels"></div>
+    <div class="field">
+      <div class="detail-item"><span class="k">メモ</span></div>
+      <div class="detail-notes" id="detailNotes">—</div>
+    </div>
+    <button type="button" class="btn btn-outline" id="detailPdfBtn">PDFで保存・印刷</button>
+    <p class="pdf-hint" id="detailPdfHint">印刷画面が開いたら、送信先（プリンター）で「PDFに保存」を選んでください。LINEなどのアプリの中で開いている場合は、Safari・Chromeで開き直してください。</p>
+  </div>
+</div>
+
+<!-- Delete confirm -->
+<div class="overlay confirm-sheet" id="confirmOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <h2 id="confirmTitle" style="font-size:16px;">この記録を削除しますか？</h2>
+    <p>削除すると元に戻せません。</p>
+    <div class="btn-row">
+      <button type="button" class="btn btn-ghost" id="confirmCancelBtn">キャンセル</button>
+      <button type="button" class="btn btn-primary" id="confirmOkBtn" style="background:var(--vermillion);">削除する</button>
+    </div>
+  </div>
+</div>
+
+<!-- 一覧に表示中の記録をまとめてPDFにする前の確認 -->
+<div class="overlay confirm-sheet" id="pdfAllOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pdfAllTitle">
+    <h2 id="pdfAllTitle" style="font-size:16px;">記録をまとめてPDFにします</h2>
+    <p id="pdfAllText"></p>
+    <p class="pdf-all-warn" id="pdfAllWarn" hidden>件数が多いため、PDFの準備や保存に時間がかかることがあります。</p>
+    <div class="btn-row">
+      <button type="button" class="btn btn-ghost" id="pdfAllCancelBtn">キャンセル</button>
+      <button type="button" class="btn btn-primary" id="pdfAllOkBtn">PDFにする</button>
+    </div>
+  </div>
+</div>
+
+<!-- Photo add choice -->
+<div class="overlay photo-choice-sheet" id="photoChoiceOverlay" hidden>
+  <div class="sheet">
+    <p class="photo-choice-note" id="photoChoiceLineNote" hidden>LINEの中ではカメラが起動しない場合があります。Safari・Chromeで開くか、「ライブラリから選択」をお使いください。</p>
+    <button type="button" class="photo-choice-btn" id="choiceCameraBtn">
+      <span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2Z"/><circle cx="12" cy="13" r="4"/></svg></span>
+      カメラで撮影
+    </button>
+    <button type="button" class="photo-choice-btn" id="choiceLibraryBtn">
+      <span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></span>
+      ライブラリから選択
+    </button>
+    <button type="button" class="btn btn-ghost photo-choice-cancel" id="choiceCancelBtn">キャンセル</button>
+  </div>
+</div>
+
+<!-- 全国図鑑から探して入力 -->
+<div class="overlay" id="importOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="importTitle">
+    <div class="sheet-head">
+      <h2 id="importTitle">全国図鑑から探して入力</h2>
+      <button type="button" class="icon-btn" id="importCloseBtn" aria-label="閉じる">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div id="importStepSearch">
+      <p class="import-note">銘柄名・酒蔵名・都道府県で探せます。候補を選ぶと、入力する項目を確認できます。</p>
+      <input type="text" id="importSearch" placeholder="銘柄名・酒蔵名・都道府県" autocomplete="off" aria-label="全国図鑑を検索">
+      <p class="import-count" id="importCount" aria-live="polite"></p>
+      <div class="import-list" id="importList"></div>
+    </div>
+    <div id="importStepConfirm" hidden>
+      <p class="import-picked" id="importPicked"></p>
+      <p class="import-note">チェックした項目だけを入力欄に入れます(空欄のみ最初からチェック済みです)。記録は、入力画面の「保存」を押したときに保存されます。</p>
+      <p class="import-already" id="importAlready" role="status" hidden></p>
+      <div id="importFields"></div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-ghost" id="importBackBtn">候補に戻る</button>
+        <button type="button" class="btn btn-primary" id="importApplyBtn">反映する</button>
+      </div>
+    </div>
+    <p class="nat-credit import-credit"><a href="https://sakenowa.com" target="_blank" rel="noopener noreferrer" data-external>さけのわデータを利用しています</a></p>
+  </div>
+</div>
+
+<!-- Backup -->
+<div class="overlay backup-sheet" id="backupOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="backupTitle">
+    <div class="sheet-head">
+      <h2 id="backupTitle">データのバックアップ</h2>
+      <button type="button" class="icon-btn" id="backupCloseBtn" aria-label="閉じる">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <p id="backupLead">記録はこのブラウザの中にだけ保存されています。ブラウザの履歴やデータを消すと記録も消えるため、ときどき「書き出し」で保存しておくと安心です。</p>
+    <p class="migration-note" id="androidMigrationNote" hidden>旧Android版（SakeLog）の記録を引き継ぐ場合は、旧アプリで「データを書き出す」をしてから、下の「読み込み」でそのファイルを選んでください。</p>
+    <button type="button" class="btn btn-primary" id="exportBtn">書き出し(ファイルに保存)</button>
+    <button type="button" class="btn btn-outline" id="importBtn">読み込み(ファイルから追加)</button>
+    <input type="file" id="importInput" accept="application/json,.json" hidden>
+    <p style="margin-top:14px;">読み込みは、今ある記録を消さずに追加します。同じ記録がすでにある場合は二重に追加しません。</p>
+  </div>
+</div>
+
+<!-- iPhone・iPad向け: PDFにする手順の案内 -->
+<div class="overlay backup-sheet" id="iosPdfOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="iosPdfTitle">
+    <div class="sheet-head">
+      <h2 id="iosPdfTitle">PDFに保存する手順</h2>
+      <button type="button" class="icon-btn" id="iosPdfCloseBtn" aria-label="閉じる">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <p id="iosPdfLead">iPhone・iPadでは、次の手順でこの記録をPDFにできます。PDF用のページはもう準備できています。</p>
+    <ol class="ios-pdf-steps">
+      <li id="iosPdfStep1">下の「<b>閉じる</b>」を押す（記録の画面は開いたままにします）</li>
+      <li>Safariの<b>共有ボタン</b>（□に↑）を押す</li>
+      <li>一覧から「<b>プリント</b>」を選ぶ</li>
+      <li>画面下の<b>ページの見本</b>を、<b>2本指で広げる</b></li>
+      <li>大きくなった画面で共有ボタン（□に↑）→「<b>"ファイル"に保存</b>」を選ぶ</li>
+    </ol>
+    <p>プリンタを選ぶ必要はありません。「プリントオプション」の上に共有ボタンがある場合は、それを押しても保存できます。</p>
+    <button type="button" class="btn btn-primary" id="iosPdfOkBtn">閉じる</button>
+  </div>
+</div>
+
+<!-- 全国図鑑の銘柄詳細(さけのわデータ) -->
+<div class="overlay" id="nationalDetailOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="nationalDetailName">
+    <div class="sheet-head">
+      <h2 id="nationalDetailName">銘柄</h2>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="icon-btn nd-star" id="nationalDetailStar" aria-pressed="false" aria-label="お気に入りに登録">☆</button>
+        <button type="button" class="icon-btn" id="nationalDetailClose" aria-label="一覧に戻る">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="nd-sub" id="nationalDetailSub"></div>
+    <div class="detail-photo-empty nd-photo" aria-hidden="true" id="nationalDetailPhoto"></div>
+    <div class="detail-group">
+      <h3>お酒の情報</h3>
+      <div class="detail-grid" id="nationalDetailSpec"></div>
+    </div>
+    <div class="detail-group">
+      <h3>味わい・飲み方</h3>
+      <div class="detail-grid" id="nationalDetailTaste"></div>
+    </div>
+    <div class="detail-group">
+      <h3 id="ndFlavorTitle">さけのわの味わいデータ <small class="nd-small">数値 0〜100</small></h3>
+      <div id="nationalDetailFlavor"></div>
+      <h3 id="ndTagsTitle" class="nd-subtitle">味わいの言葉</h3>
+      <div id="nationalDetailTags"></div>
+    </div>
+    <p class="nat-credit nd-credit"><a href="https://sakenowa.com" target="_blank" rel="noopener noreferrer" data-external>さけのわデータを利用しています</a></p>
+    <p class="nd-dup" id="nationalDetailDup" hidden></p>
+    <!-- 下部に常時固定し、スクロールしなくても「この銘柄を記録する」を押せるようにする -->
+    <div class="sheet-sticky-foot">
+      <div class="btn-row">
+        <button type="button" class="btn btn-outline" id="nationalDetailBack">戻る</button>
+        <button type="button" class="btn btn-primary" id="nationalDetailRecord">この銘柄を記録する</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- アプリ内プライバシーポリシー表示(Capacitorアプリ版でページ遷移せず安全に表示) -->
+<div class="overlay" id="privacyOverlay" hidden>
+  <div class="sheet privacy-sheet" role="dialog" aria-modal="true" aria-labelledby="privacyModalTitle">
+    <div class="sheet-head">
+      <h2 id="privacyModalTitle">プライバシーポリシー</h2>
+      <button type="button" class="icon-btn" id="privacyCloseBtn" aria-label="閉じる">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <iframe class="privacy-frame" id="privacyFrame" title="プライバシーポリシー"></iframe>
+  </div>
+</div>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" hidden>
+  <button type="button" class="lb-close" id="lbClose" aria-label="閉じる">✕</button>
+  <button type="button" class="lb-nav lb-prev" id="lbPrev" aria-label="前の写真">‹</button>
+  <img id="lbImg" src="" alt="">
+  <button type="button" class="lb-nav lb-next" id="lbNext" aria-label="次の写真">›</button>
+  <div class="lb-count fvn" id="lbCount"></div>
+</div>
+
+<div class="card-menu" id="cardMenu" role="menu" hidden>
+  <button type="button" role="menuitem" id="cardMenuEdit">編集</button>
+  <button type="button" role="menuitem" id="cardMenuDelete" class="danger">削除</button>
+</div>
+
+<!-- PDF出力(印刷)専用の領域 -->
+<div id="printArea" aria-hidden="true"></div>
+
+<div class="toast" id="toast"></div>
+<div class="error-banner" id="errorBanner" role="alert" hidden><span id="errorText"></span><button type="button" id="errorClose" aria-label="閉じる">✕</button></div>
+
+<!-- マスタデータ(ビルド不要・file://直開きでも動くよう外部JSとして読み込み) -->
+<script src="data/pairing_dishes.js" defer></script>
+<script src="data/sakenowa_data.js" defer></script>
+
+<!-- アプリ本体(責務ごとに分割。すべて1つのコードでWeb版・Android版・iPhone版に対応) -->
+<script src="js/platform.js" defer></script>
+<script src="js/constants.js" defer></script>
+<script src="js/db.js" defer></script>
+<script src="js/image.js" defer></script>
+<script src="js/ocr.js" defer></script>
+<script src="js/pairing.js" defer></script>
+<script src="js/national.js" defer></script>
+<script src="js/print.js" defer></script>
+<script src="js/backup.js" defer></script>
+<script src="js/app.js" defer></script>
+
+</body>
+</html>

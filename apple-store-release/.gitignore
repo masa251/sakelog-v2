@@ -1,0 +1,6 @@
+# Cloud Mac ビルド時に自動生成・コピーされるフォルダ(Git管理外)
+node_modules/
+ios/
+www/
+build/
+.DS_Store

@@ -1,0 +1,13 @@
+{
+  "appId": "com.sakelog.app",
+  "appName": "SakeLog プレミアムV2",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": false
+    }
+  }
+}
