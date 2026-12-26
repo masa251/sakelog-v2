@@ -7,9 +7,97 @@ import { execFileSync, execSync } from "node:child_process";
 const TEAM_ID = (process.env.RAW_APPLE_TEAM_ID || "").replace(/\s+/g, "");
 const KEY_ID = (process.env.RAW_ASC_KEY_ID || "").replace(/\s+/g, "");
 const ISSUER_ID = (process.env.RAW_ASC_ISSUER_ID || "").replace(/\s+/g, "");
-const KEY_P8 = (process.env.ASC_KEY_P8 || "").replace(/\r/g, "").trim();
+const RAW_KEY_P8 = process.env.ASC_KEY_P8 || "";
 const MARKETING_VERSION = (process.env.MARKETING_VERSION || "2.1.0").trim();
 const BUILD_NUMBER = (process.env.BUILD_NUMBER || "1").trim();
+
+function wrap64(b64) {
+  return b64.replace(/\s+/g, "").match(/.{1,64}/g)?.join("\n") || "";
+}
+
+function rebuildPem(label, body) {
+  return `-----BEGIN ${label}-----\n${wrap64(body)}\n-----END ${label}-----`;
+}
+
+function tryCreateKey(pem) {
+  try {
+    crypto.createPrivateKey(pem);
+    return pem;
+  } catch {
+    return null;
+  }
+}
+
+function normalizePrivateKeyPem(raw) {
+  let s = String(raw || "")
+    .replace(/^\uFEFF/, "")
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n")
+    .trim();
+
+  // Strip accidental surrounding quotes
+  if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
+    s = s.slice(1, -1).trim();
+  }
+
+  // Convert escaped literal \n into real newlines
+  if (s.includes("\\n") && !s.includes("\n")) {
+    s = s.replace(/\\n/g, "\n");
+  }
+
+  // Case 1: Already valid PEM as-is
+  const direct = tryCreateKey(s);
+  if (direct) return direct;
+
+  // Case 2: Whole .p8 file was Base64-encoded
+  if (!s.includes("BEGIN") && /^[A-Za-z0-9+/=\s]+$/.test(s) && s.length > 80) {
+    try {
+      const decoded = Buffer.from(s.replace(/\s+/g, ""), "base64").toString("utf-8").trim();
+      if (decoded.includes("BEGIN") && decoded.includes("PRIVATE KEY")) {
+        const fromB64 = normalizePrivateKeyPem(decoded);
+        if (fromB64) return fromB64;
+      }
+    } catch {
+      // continue
+    }
+  }
+
+  // Case 3: PEM headers present, but newlines were collapsed/corrupted (e.g. copied via Excel)
+  const pemMatch = s.match(/-----\s*BEGIN\s+([A-Z0-9 ]*PRIVATE KEY)\s*-----([\s\S]*?)-----\s*END\s+\1\s*-----/);
+  if (pemMatch) {
+    const candidate = rebuildPem(pemMatch[1].trim(), pemMatch[2]);
+    const valid = tryCreateKey(candidate);
+    if (valid) return valid;
+  }
+
+  // Case 4: Only the raw Base64 body of PKCS#8 or EC private key was pasted without headers
+  const compact = s.replace(/\s+/g, "");
+  if (/^[A-Za-z0-9+/=]{100,}$/.test(compact)) {
+    for (const label of ["PRIVATE KEY", "EC PRIVATE KEY"]) {
+      const valid = tryCreateKey(rebuildPem(label, compact));
+      if (valid) return valid;
+    }
+  }
+
+  return null;
+}
+
+function diagnoseKeyShape(raw) {
+  const s = String(raw || "").trim();
+  const lines = s ? s.split(/\r?\n/).length : 0;
+  const hasBegin = /BEGIN\s+[A-Z0-9 ]*PRIVATE KEY/.test(s);
+  const hasEnd = /END\s+[A-Z0-9 ]*PRIVATE KEY/.test(s);
+  const looksLikePath = /\.p8$/i.test(s) || /[\\/]/.test(s) && !hasBegin;
+  const looksLikeShortId = s.length > 0 && s.length < 60 && !hasBegin;
+  return {
+    length: s.length,
+    lines,
+    hasBegin,
+    hasEnd,
+    looksLikePath,
+    looksLikeShortId,
+  };
+}
 
 function resolveBundleId() {
   if (process.env.IOS_BUNDLE_ID && process.env.IOS_BUNDLE_ID.trim()) {
@@ -26,8 +114,26 @@ function resolveBundleId() {
 
 const BUNDLE_ID = resolveBundleId();
 
-if (!TEAM_ID || !KEY_ID || !ISSUER_ID || !KEY_P8) {
+if (!TEAM_ID || !KEY_ID || !ISSUER_ID || !RAW_KEY_P8.trim()) {
   throw new Error("Missing required Apple secrets.");
+}
+
+const KEY_P8 = normalizePrivateKeyPem(RAW_KEY_P8);
+if (!KEY_P8) {
+  const d = diagnoseKeyShape(RAW_KEY_P8);
+  let hint = "APP_STORE_CONNECT_API_KEY_P8 の値が有効な .p8 秘密鍵（PEM形式）として読み込めませんでした。";
+  if (d.looksLikePath) {
+    hint += " ファイル名やパスではなく、.p8 ファイルをメモ帳で開いた「中身」を貼り付けてください。";
+  } else if (d.looksLikeShortId) {
+    hint += " 文字数が短すぎます（正常な .p8 は約 250〜265 文字です）。Key ID や Team ID ではなく、.p8 ファイルの中身全文を貼り付けてください。";
+  } else if (d.hasBegin && !d.hasEnd) {
+    hint += " 末尾の「-----END PRIVATE KEY-----」が切れています。最初から最後まで全文を貼り付けてください。";
+  } else {
+    hint += " Apple からダウンロードした AuthKey_XXXXXXXXXX.p8 をメモ帳で開き、-----BEGIN PRIVATE KEY----- から -----END PRIVATE KEY----- まで全文をそのまま貼り直してください。";
+  }
+  throw new Error(
+    `${hint} [診断(中身は非表示): length=${d.length}, lines=${d.lines}, hasBegin=${d.hasBegin}, hasEnd=${d.hasEnd}]`
+  );
 }
 
 function b64url(input) {
