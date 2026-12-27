@@ -8,9 +8,6 @@ on:
         type: choice
         options: [audit, apply]
         default: audit
-  push:
-    branches: [claude/project-thread-3ct3ns]
-    paths: [.github/workflows/ios-app-store-metadata.yml]
 
 concurrency:
   group: ios-app-store-metadata
@@ -32,5 +29,5 @@ jobs:
           ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
-          MODE: ${{ inputs.mode || 'audit' }}
+          MODE: ${{ inputs.mode }}
         run: node apple-store-release/scripts/asc-metadata.mjs "$MODE"
