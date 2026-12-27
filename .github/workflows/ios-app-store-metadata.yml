@@ -1,0 +1,36 @@
+name: iOS App Store Metadata (App Store Connect)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "audit = 現在の設定を読むだけ / apply = 掲載情報を設定（審査への提出はしない）"
+        type: choice
+        options: [audit, apply]
+        default: audit
+  push:
+    branches: [claude/project-thread-3ct3ns]
+    paths: [.github/workflows/ios-app-store-metadata.yml]
+
+concurrency:
+  group: ios-app-store-metadata
+
+permissions:
+  contents: read
+
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: App Store Connect metadata
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+          MODE: ${{ inputs.mode || 'audit' }}
+        run: node apple-store-release/scripts/asc-metadata.mjs "$MODE"
