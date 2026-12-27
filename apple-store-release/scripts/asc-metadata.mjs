@@ -61,11 +61,12 @@ async function audit() {
   await step("review submissions", async () => attrs(await asc("GET", `/v1/reviewSubmissions?filter[app]=${APP_ID}`)));
 }
 
-// App の実態: 対戦相手はすべて AI、ユーザー間のやり取り・広告・外部ブラウズ・課金なし。
+// App の実態: 全編が日本酒の記録・図鑑なので、アルコールは「頻繁」。
+// 「Webで写真を探す」がアプリ内ブラウザで Google 検索を開くため、Web アクセスは「あり」。
+// ユーザー間のやり取り・広告・課金はなし。
 const AGE_RATING = {
   ...Object.fromEntries(
     [
-      "alcoholTobaccoOrDrugUseOrReferences",
       "contests",
       "gamblingSimulated",
       "gunsOrOtherWeapons",
@@ -92,15 +93,15 @@ const AGE_RATING = {
       "parentalControls",
       "sharedLocation",
       "socialMedia",
-      "unrestrictedWebAccess",
       "userGeneratedContent",
     ].map((k) => [k, false])
   ),
+  alcoholTobaccoOrDrugUseOrReferences: "FREQUENT_OR_INTENSE",
+  unrestrictedWebAccess: true,
 };
 
 const SCREENSHOT_SETS = {
   APP_IPHONE_67: "iphone-6.7_",
-  APP_IPHONE_61: "iphone-6.1_",
   APP_IPAD_PRO_3GEN_129: "ipad-13_",
 };
 
@@ -196,8 +197,6 @@ async function apply() {
         id: info.id,
         relationships: {
           primaryCategory: rel("appCategories", m.primaryCategory),
-          primarySubcategoryOne: rel("appCategories", m.primarySubcategoryOne),
-          primarySubcategoryTwo: rel("appCategories", m.primarySubcategoryTwo),
           secondaryCategory: rel("appCategories", m.secondaryCategory),
         },
       },
@@ -240,7 +239,7 @@ async function apply() {
     });
   });
 
-  await step("availability (all territories)", async () => {
+  await step("availability (new territories included)", async () => {
     if ((await ascGetOrNull(`/v1/apps/${APP_ID}/appAvailabilityV2`))?.data) return true;
     const territories = (await asc("GET", "/v1/territories?limit=200")).data;
     await asc("POST", "/v2/appAvailabilities", {
@@ -255,7 +254,7 @@ async function apply() {
       included: territories.map((t) => ({
         type: "territoryAvailabilities",
         id: `\${${t.id}}`,
-        attributes: { available: true },
+        attributes: { available: !m.excludedTerritories.includes(t.id) },
         relationships: { territory: rel("territories", t.id) },
       })),
     });
@@ -273,8 +272,8 @@ async function apply() {
     }
   });
 
-  await step("review notes, sign-in not required, contact email", async () => {
-    const attributes = { demoAccountRequired: false, notes: m.reviewNotes, contactEmail: m.reviewContactEmail };
+  await step("review notes, sign-in not required", async () => {
+    const attributes = { demoAccountRequired: false, notes: m.reviewNotes };
     const cur = await ascGetOrNull(`/v1/appStoreVersions/${version.id}/appStoreReviewDetail`);
     // 新規作成には担当者の氏名と電話番号が必須。個人情報なのでリポジトリには置かず、ブラウザで入力してもらう。
     if (!cur?.data) throw new Error("連絡先の氏名・電話番号が未入力です。App Store Connect の画面で入力してから再実行してください。");
