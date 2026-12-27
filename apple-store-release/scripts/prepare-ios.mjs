@@ -99,8 +99,9 @@ function patchStoryboard() {
     throw new Error(`Main.storyboard が見つかりません: ${sbPath}`);
   }
   let text = fs.readFileSync(sbPath, "utf-8");
-  text = text.replace(/customClass="CAPBridgeViewController"/g, 'customClass="SakeLogViewController"');
-  if (!text.includes('customClass="SakeLogViewController"')) {
+  const customClass = 'customClass="SakeLogViewController" customModule="App" customModuleProvider="target"';
+  text = text.replace(/customClass="CAPBridgeViewController" customModule="Capacitor"/g, customClass);
+  if (!text.includes(customClass)) {
     throw new Error("Main.storyboard の customClass を SakeLogViewController に更新できませんでした。");
   }
   fs.writeFileSync(sbPath, text, "utf-8");
