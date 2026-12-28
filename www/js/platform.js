@@ -219,6 +219,11 @@
 
     if (isIosApp) {
       document.documentElement.classList.add("is-ios-app");
+      // iOSアプリ版では入力欄タップや誤ピンチによる画面拡大・左右ゆれを防ぐ
+      const vp = document.querySelector('meta[name="viewport"]');
+      if (vp) {
+        vp.setAttribute("content", "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover");
+      }
     }
 
     // Web版専用の案内(Safari/Chrome/LINE)はアプリ版では必ず非表示にする(App Store規約 2.3.10対策)
