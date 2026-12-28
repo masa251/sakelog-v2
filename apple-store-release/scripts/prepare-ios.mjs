@@ -27,6 +27,8 @@ function syncWww() {
 
   fs.rmSync(dstWww, { recursive: true, force: true });
   fs.cpSync(srcWww, dstWww, { recursive: true });
+  // iOS版には他社ストア名を含まない iPhone・iPad 専用のプライバシーポリシーを入れる(App Store規約 2.3.10対策)
+  fs.copyFileSync(path.join(RELEASE_DIR, "ios-pages", "privacy.html"), path.join(dstWww, "privacy.html"));
 
   const requiredFiles = [
     "index.html",
